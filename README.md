@@ -341,7 +341,7 @@ server with the same flag (`npx wrangler dev --persist-to C:/wrs`).
 
 ### Test suite
 
-Tests use Vitest with `@cloudflare/vitest-pool-workers`: they run the real Worker code
+Tests use Vitest with `@cloudflare/vitest-plugin`: they run the real Worker code
 inside workerd (Miniflare) against a local, in-memory D1 database and a local secrets
 store. `test/setup.ts` applies every file in `migrations/` and stores a throwaway test
 secret, so no network access to Cloudflare is needed, the real secret is never read, and
@@ -368,11 +368,7 @@ regeneration rewrites the whole bundled runtime-types section (thousands of line
 ### Dependencies
 
 Only `hono` (and `src/`) is bundled into the deployed Worker; wrangler, vitest and the
-test pool are development tooling. `package.json` has an `overrides` entry for
-`@cloudflare/vitest-pool-workers`: version 0.22.0 pins an exact `wrangler` and `miniflare`
-(which bring vulnerable `undici` and `sharp`), so they are forced to the top-level
-`wrangler` and the matching patched `miniflare` until the pool publishes a release that does
-it itself. Remove the override then. The lockfile is generated with npm 10 (the version in
+test plugin are development tooling. The lockfile is generated with npm 10 (the version in
 Cloudflare's build image); keep `npm ci` working under it.
 
 `wrangler.jsonc` sets `observability.redact_query_string` to `false`: supported by the
