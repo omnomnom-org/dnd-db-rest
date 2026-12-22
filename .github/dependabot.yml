@@ -1,0 +1,47 @@
+version: 2
+updates:
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    # Wait a week before proposing a new release, so a compromised or broken publish is usually
+    # caught and pulled first. Security updates ignore the cooldown.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    # A dependency joins the first group it matches, so specific groups come before catch-alls.
+    # Majors match no version-update group, so each arrives in its own PR.
+    groups:
+      # All security fixes in one PR, instead of one PR per vulnerable package
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+
+      # wrangler and @cloudflare/vitest-plugin each pin a miniflare release, so keep them in step
+      cloudflare:
+        patterns:
+          - 'wrangler'
+          - '@cloudflare/*'
+        update-types:
+          - 'minor'
+          - 'patch'
+
+      # Everything else that's low-risk in one weekly PR
+      minor-and-patch:
+        patterns:
+          - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - '*'
