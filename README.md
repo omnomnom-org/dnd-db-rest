@@ -341,6 +341,9 @@ server with the same flag (`npx wrangler dev --persist-to C:/wrs`).
 
 ### Test suite
 
+`.github/workflows/test.yml` runs the type check and these tests on every pull request and on
+pushes to `main`. It does not deploy.
+
 Tests use Vitest with `@cloudflare/vitest-plugin`: they run the real Worker code
 inside workerd (Miniflare) against a local, in-memory D1 database and a local secrets
 store. `test/setup.ts` applies every file in `migrations/` and stores a throwaway test
