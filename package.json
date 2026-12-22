@@ -10,18 +10,12 @@
 		"test": "vitest run"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-pool-workers": "^0.22.0",
-		"typescript": "^5.5.2",
+		"@cloudflare/vitest-plugin": "^1.11.3",
+		"typescript": "^5.9.3",
 		"vitest": "^4.1.12",
-		"wrangler": "^4.145.0"
+		"wrangler": "^4.173.1"
 	},
 	"dependencies": {
-		"hono": "^4.13.16"
-	},
-	"overrides": {
-		"@cloudflare/vitest-pool-workers": {
-			"wrangler": "$wrangler",
-			"miniflare": "5.20260930.0-alpha"
-		}
+		"hono": "^4.13.27"
 	}
 }
