@@ -189,6 +189,36 @@ describe("SRD seed data", () => {
 		]);
 	});
 
+	// dnd-app corrects the source dataset here: one row per armor category, no longsword for the rogue.
+	it("has the class proficiencies of the SRD text", async () => {
+		const proficiencies = async (classSlug: string, kind: string) =>
+			(
+				await env.DB
+					.prepare(
+						`SELECT proficiencyText AS text, grantedOnMulticlass AS multiclass
+						   FROM ClassProficiency JOIN Class USING (classID)
+						  WHERE classSlug = ? AND proficiencyKind = ? ORDER BY classProficiencyID`
+					)
+					.bind(classSlug, kind)
+					.all<{ text: string; multiclass: number }>()
+			).results.map((r) => `${r.text} ${r.multiclass}`);
+
+		for (const classSlug of ["fighter", "paladin"]) {
+			expect(await proficiencies(classSlug, "armor")).toEqual(["Light Armor 1", "Medium Armor 1", "Heavy Armor 0", "Shields 1"]);
+		}
+		expect(await proficiencies("rogue", "weapon")).toEqual([
+			"Simple Weapons 0",
+			"Rapiers 0",
+			"Scimitars 0",
+			"Shortswords 0",
+			"Whips 0",
+			"Hand crossbows 0",
+		]);
+		expect(await proficiencies("rogue", "tool")).toEqual(["Thieves' Tools 1"]);
+		expect(await proficiencies("monk", "weapon")).toEqual(["Simple Weapons 0", "Scimitars 0", "Shortswords 0", "Hand crossbows 0"]);
+		expect(await proficiencies("monk", "tool")).toEqual([]);
+	});
+
 	it("serves the read views", async () => {
 		const monster = await env.DB
 			.prepare("SELECT monsterName, creatureTypeName, crLabel, xp, monsterSizes FROM MonsterListView WHERE monsterSlug = 'assassin'")
