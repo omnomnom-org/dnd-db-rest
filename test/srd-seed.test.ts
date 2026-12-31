@@ -227,4 +227,22 @@ describe("SRD seed data", () => {
 		const spell = await env.DB.prepare("SELECT spellLevel, schoolName FROM SpellListView WHERE spellSlug = 'fireball'").first();
 		expect(spell).toEqual({ spellLevel: 3, schoolName: "Evocation" });
 	});
+
+	// Druid Features (p. 41) and Wizard Features (p. 77). dnd-app corrects nine cells of the source dataset here.
+	it("has the druid's cantrips and the wizard's prepared spells of the SRD tables", async () => {
+		const column = async (classSlug: string, columnKey: string) =>
+			(
+				await env.DB
+					.prepare(
+						`SELECT columnValue FROM ClassLevelValue JOIN Class USING (classID)
+						  WHERE classSlug = ? AND columnKey = ? ORDER BY level`
+					)
+					.bind(classSlug, columnKey)
+					.all<{ columnValue: string }>()
+			).results
+				.map((r) => r.columnValue)
+				.join(" ");
+		expect(await column("druid", "cantripsKnown")).toBe("2 2 2 3 3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 4");
+		expect(await column("wizard", "preparedSpells")).toBe("4 5 6 7 9 10 11 12 14 15 16 16 17 18 19 21 22 23 24 25");
+	});
 });
