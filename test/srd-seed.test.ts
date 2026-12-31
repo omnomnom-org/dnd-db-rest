@@ -39,7 +39,7 @@ const SEEDED: Record<string, number> = {
 	Species: 9,
 	Background: 4,
 	Poison: 14,
-	Monster: 341,
+	Monster: 342,
 };
 
 describe("SRD seed data", () => {
@@ -96,6 +96,97 @@ describe("SRD seed data", () => {
 		});
 		const other = await env.DB.prepare("SELECT itemSlug, rarityID FROM Item WHERE itemID = 3").first();
 		expect(other).toEqual({ itemSlug: null, rarityID: null });
+	});
+
+	// The source dataset lacks the Octopus; dnd-app adds it from the SRD text.
+	it("has the Octopus with its whole stat block", async () => {
+		const monster = await env.DB
+			.prepare(
+				`SELECT m.monsterID, v.monsterName, v.creatureTypeName, v.monsterSizes, m.monsterAlignment, v.crLabel, v.xp,
+				        m.monsterAc, m.monsterHpAvg, m.monsterHpDiceCount, m.monsterHpDiceSides, m.monsterHpBonus,
+				        m.monsterStr, m.monsterDex, m.monsterCon, m.monsterInt, m.monsterWis, m.monsterCha,
+				        m.monsterPassivePerception, m.monsterLanguages
+				   FROM MonsterListView v JOIN Monster m ON m.monsterID = v.monsterID
+				  WHERE v.monsterSlug = 'octopus'`
+			)
+			.first<Record<string, unknown>>();
+		const { monsterID, ...stats } = monster!;
+		expect(stats).toEqual({
+			monsterName: "Octopus",
+			creatureTypeName: "Beast",
+			monsterSizes: "Small",
+			monsterAlignment: "Unaligned",
+			crLabel: "0",
+			xp: 10,
+			monsterAc: 12,
+			monsterHpAvg: 3,
+			monsterHpDiceCount: 1,
+			monsterHpDiceSides: 6,
+			monsterHpBonus: 0,
+			monsterStr: 4,
+			monsterDex: 15,
+			monsterCon: 11,
+			monsterInt: 3,
+			monsterWis: 10,
+			monsterCha: 4,
+			monsterPassivePerception: 12,
+			monsterLanguages: "None",
+		});
+
+		const rows = async (sql: string) => (await env.DB.prepare(sql).bind(monsterID).all()).results;
+		expect(await rows("SELECT speedMode, speedFt FROM MonsterSpeed WHERE monsterID = ? ORDER BY speedFt")).toEqual([
+			{ speedMode: "walk", speedFt: 5 },
+			{ speedMode: "swim", speedFt: 30 },
+		]);
+		expect(
+			await rows("SELECT skillSlug, skillBonus FROM MonsterSkill JOIN Skill USING (skillID) WHERE monsterID = ? ORDER BY skillSlug")
+		).toEqual([
+			{ skillSlug: "perception", skillBonus: 2 },
+			{ skillSlug: "stealth", skillBonus: 6 },
+		]);
+		expect(await rows("SELECT senseKind, senseRangeFt FROM MonsterSense WHERE monsterID = ?")).toEqual([
+			{ senseKind: "darkvision", senseRangeFt: 30 },
+		]);
+		expect(
+			await rows(
+				`SELECT actionSection, actionName, actionUsage, attackBonus, attackReachFt, actionDescription
+				   FROM MonsterAction WHERE monsterID = ? ORDER BY monsterActionID`
+			)
+		).toEqual([
+			{
+				actionSection: "trait",
+				actionName: "Compression",
+				actionUsage: null,
+				attackBonus: null,
+				attackReachFt: null,
+				actionDescription:
+					"The octopus can move through a space as narrow as 1 inch without expending extra movement to do so.",
+			},
+			{
+				actionSection: "trait",
+				actionName: "Water Breathing",
+				actionUsage: null,
+				attackBonus: null,
+				attackReachFt: null,
+				actionDescription: "The octopus can breathe only underwater.",
+			},
+			{
+				actionSection: "action",
+				actionName: "Tentacles",
+				actionUsage: null,
+				attackBonus: 4,
+				attackReachFt: 5,
+				actionDescription: "Melee Attack Roll: +4, reach 5 ft. Hit: 1 Bludgeoning damage.",
+			},
+			{
+				actionSection: "reaction",
+				actionName: "Ink Cloud",
+				actionUsage: "1/Day",
+				attackBonus: null,
+				attackReachFt: null,
+				actionDescription: expect.stringMatching(/^Trigger: A creature ends its turn within 5 feet .* disperses the ink\.$/),
+			},
+		]);
 	});
 
 	it("serves the read views", async () => {
